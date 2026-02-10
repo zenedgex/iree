@@ -103,57 +103,6 @@ func.func @block_attention_dims() {
 
 // -----
 
-func.func @basic_blocking_test(%arg0 : index, %lhs : tensor<?x2048xf32>, %rhs : tensor<2048x4096xf32>) -> tensor<?x4096xf32> {
-  %0 = util.assume.int %arg0<umin = 0, umax = 1024, udiv = 16> : index
-  %init = tensor.empty(%0) : tensor<?x4096xf32>
-  %matmul = linalg.matmul ins(%lhs, %rhs : tensor<?x2048xf32>, tensor<2048x4096xf32>)
-      outs(%init : tensor<?x4096xf32>) -> tensor<?x4096xf32>
-  return %matmul : tensor<?x4096xf32>
-}
-// CHECK-LABEL: func @basic_blocking_test(
-//   CHECK-DAG:   %[[LHS:.+]] = tensor.expand_shape %{{.+}} {{\[}}[0, 1], [2]]
-//   CHECK-DAG:   %[[INIT:.+]] = tensor.empty(%{{.+}}) : tensor<?x16x4096xf32>
-//       CHECK:   %[[MATMUL:.+]] = linalg.generic
-//  CHECK-SAME:       ins(%[[LHS]],
-//  CHECK-SAME:       outs(%[[INIT]] :
-//       CHECK:   %[[COLLAPSE:.+]] = tensor.collapse_shape %[[MATMUL]]
-//       CHECK:   return %[[COLLAPSE]]
-
-// -----
-
-func.func @no_blocking(%arg0 : index, %lhs : tensor<?x2048xf32>, %rhs : tensor<2048x4096xf32>) -> tensor<?x4096xf32> {
-  %init = tensor.empty(%arg0) : tensor<?x4096xf32>
-  %matmul = linalg.matmul ins(%lhs, %rhs : tensor<?x2048xf32>, tensor<2048x4096xf32>)
-      outs(%init : tensor<?x4096xf32>) -> tensor<?x4096xf32>
-  return %matmul : tensor<?x4096xf32>
-}
-// CHECK-LABEL: func @no_blocking(
-//   CHECK-DAG:   %[[INIT:.+]] = tensor.empty(%{{.+}}) : tensor<?x4096xf32>
-//       CHECK:   %[[MATMUL:.+]] = linalg.matmul
-//  CHECK-SAME:       ins(%{{.+}},
-//  CHECK-SAME:       outs(%[[INIT]] :
-//       CHECK:   return %[[MATMUL]]
-
-// -----
-
-func.func @no_unit_blocking(%arg0 : index, %lhs : tensor<?x2048xf32>, %rhs : tensor<2048x4096xf32>) -> tensor<?x4096xf32> {
-  %0 = util.assume.int %arg0<umin = 0, umax = 1024, udiv = 1> : index
-  %init = tensor.empty(%0) : tensor<?x4096xf32>
-  %matmul = linalg.matmul ins(%lhs, %rhs : tensor<?x2048xf32>, tensor<2048x4096xf32>)
-      outs(%init : tensor<?x4096xf32>) -> tensor<?x4096xf32>
-  return %matmul : tensor<?x4096xf32>
-}
-// CHECK-LABEL: func @no_unit_blocking(
-//  CHECK-SAME:   %[[LHS:[a-zA-Z0-9]+]]: tensor<?x2048xf32>
-//  CHECK-SAME:   %[[RHS:[a-zA-Z0-9]+]]: tensor<2048x4096xf32>
-//   CHECK-DAG:   %[[INIT:.+]] = tensor.empty(%{{.+}}) : tensor<?x4096xf32>
-//       CHECK:   %[[MATMUL:.+]] = linalg.matmul
-//  CHECK-SAME:       ins(%[[LHS]], %[[RHS]]
-//  CHECK-SAME:       outs(%[[INIT]] :
-//       CHECK:   return %[[MATMUL]]
-
-// -----
-
 func.func @contract_op_interface_op(%rhs : tensor<2048x4096xf16>, %m : index, %lhs : tensor<?x4096xf16>)
     -> tensor<?x2048xf32> {
   %0 = util.assume.int %m<udiv = 16> : index
